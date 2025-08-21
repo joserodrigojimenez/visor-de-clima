@@ -1,87 +1,197 @@
-import { Redirect, Route } from 'react-router-dom';
+import React, { useState } from "react";
 import {
   IonApp,
-  IonIcon,
-  IonLabel,
-  IonRouterOutlet,
-  IonTabBar,
-  IonTabButton,
-  IonTabs,
-  setupIonicReact
-} from '@ionic/react';
-import { IonReactRouter } from '@ionic/react-router';
-import { ellipse, square, triangle } from 'ionicons/icons';
-import Tab1 from './pages/Tab1';
-import Tab2 from './pages/Tab2';
-import Tab3 from './pages/Tab3';
+  IonContent,
+  IonInput,
+  IonButton,
+  IonCard,
+  IonCardContent,
+  IonText,
+} from "@ionic/react";
+import "@ionic/react/css/core.css";
+import "@ionic/react/css/normalize.css";
+import "@ionic/react/css/structure.css";
+import "@ionic/react/css/typography.css";
 
-/* Core CSS required for Ionic components to work properly */
-import '@ionic/react/css/core.css';
+// Función para elegir fondo según clima
+const getBackground = (desc: string | null) => {
+  if (!desc) return "linear-gradient(to bottom, #2980b9, #6dd5fa)"; // Azul default
+  if (desc.includes("nube")) return "linear-gradient(to bottom, #bdc3c7, #2c3e50)";
+  if (desc.includes("lluvia") || desc.includes("lluvioso"))
+    return "linear-gradient(to bottom, #4e54c8, #8f94fb)";
+  if (desc.includes("sol") || desc.includes("claro")) return "linear-gradient(to bottom, #f6d365, #fda085)";
+  return "linear-gradient(to bottom, #89f7fe, #66a6ff)";
+};
 
-/* Basic CSS for apps built with Ionic */
-import '@ionic/react/css/normalize.css';
-import '@ionic/react/css/structure.css';
-import '@ionic/react/css/typography.css';
+// Función para ícono de clima
+const getWeatherIcon = (desc: string | null) => {
+  if (!desc) return "🌤";
+  if (desc.includes("nube")) return "☁️";
+  if (desc.includes("lluvia") || desc.includes("lluvioso")) return "🌧";
+  if (desc.includes("sol") || desc.includes("claro")) return "☀️";
+  return "🌈";
+};
 
-/* Optional CSS utils that can be commented out */
-import '@ionic/react/css/padding.css';
-import '@ionic/react/css/float-elements.css';
-import '@ionic/react/css/text-alignment.css';
-import '@ionic/react/css/text-transformation.css';
-import '@ionic/react/css/flex-utils.css';
-import '@ionic/react/css/display.css';
+const App: React.FC = () => {
+  const [city, setCity] = useState("");
+  const [weather, setWeather] = useState<{ temp: number; desc: string } | null>(
+    null
+  );
+  const [error, setError] = useState("");
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
+  const API_KEY = "a28af310d11bf302138efbb5e9608586"; // Reemplaza con tu clave de OpenWeatherMap
 
-/* import '@ionic/react/css/palettes/dark.always.css'; */
-/* import '@ionic/react/css/palettes/dark.class.css'; */
-import '@ionic/react/css/palettes/dark.system.css';
+  const fetchWeather = async () => {
+    try {
+      setError("");
+      const res = await fetch(
+        `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric&lang=es`
+      );
+      const data = await res.json();
+      if (res.ok) {
+        setWeather({
+          temp: data.main.temp,
+          desc: data.weather[0].description,
+        });
+      } else {
+        setWeather(null);
+        setError("Ciudad no encontrada. Intenta de nuevo.");
+      }
+    } catch {
+      setWeather(null);
+      setError("Error al conectar con la API.");
+    }
+  };
 
-/* Theme variables */
-import './theme/variables.css';
+  return (
+    <IonApp>
+      <IonContent
+        fullscreen
+        className="ion-padding"
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "100vh",
+          transition: "background 0.5s ease",
+          background: getBackground(weather?.desc || null),
+        }}
+      >
+        <div
+          style={{
+            width: "100%",
+            maxWidth: "400px",
+            textAlign: "center",
+            padding: "30px",
+            borderRadius: "20px",
+            background: "rgba(255,255,255,0.9)",
+            boxShadow: "0 12px 30px rgba(0,0,0,0.3)",
+            margin: "0 auto",
+          }}
+        >
+          <h1
+            style={{
+              marginBottom: "25px",
+              color: "#1e3a8a",
+              fontWeight: "bold",
+              fontSize: "28px",
+            }}
+          >
+            {getWeatherIcon(weather?.desc || null)} Visor de Clima
+          </h1>
 
-setupIonicReact();
+          <IonInput
+            placeholder="Ingresa una ciudad"
+            value={city}
+            onIonChange={(e) => setCity(e.detail.value!)}
+            style={{
+              marginBottom: "20px",
+              padding: "14px",
+              borderRadius: "10px",
+              border: "1px solid #ccc",
+              fontSize: "16px",
+            }}
+          />
 
-const App: React.FC = () => (
-  <IonApp>
-    <IonReactRouter>
-      <IonTabs>
-        <IonRouterOutlet>
-          <Route exact path="/tab1">
-            <Tab1 />
-          </Route>
-          <Route exact path="/tab2">
-            <Tab2 />
-          </Route>
-          <Route path="/tab3">
-            <Tab3 />
-          </Route>
-          <Route exact path="/">
-            <Redirect to="/tab1" />
-          </Route>
-        </IonRouterOutlet>
-        <IonTabBar slot="bottom">
-          <IonTabButton tab="tab1" href="/tab1">
-            <IonIcon aria-hidden="true" icon={triangle} />
-            <IonLabel>Tab 1</IonLabel>
-          </IonTabButton>
-          <IonTabButton tab="tab2" href="/tab2">
-            <IonIcon aria-hidden="true" icon={ellipse} />
-            <IonLabel>Tab 2</IonLabel>
-          </IonTabButton>
-          <IonTabButton tab="tab3" href="/tab3">
-            <IonIcon aria-hidden="true" icon={square} />
-            <IonLabel>Tab 3</IonLabel>
-          </IonTabButton>
-        </IonTabBar>
-      </IonTabs>
-    </IonReactRouter>
-  </IonApp>
-);
+          <IonButton
+            expand="block"
+            onClick={fetchWeather}
+            style={{
+              marginBottom: "25px",
+              background: "#1e3a8a",
+              fontSize: "16px",
+              fontWeight: "bold",
+            }}
+          >
+            Consultar Clima
+          </IonButton>
+
+          {weather && (
+            <IonCard
+              style={{
+                background: "#a5d8ff",
+                borderRadius: "15px",
+                boxShadow: "0 8px 25px rgba(0,0,0,0.2)",
+                transition: "transform 0.3s ease",
+              }}
+            >
+              <IonCardContent>
+                <IonText>
+                  <h2
+                    style={{
+                      margin: 0,
+                      fontSize: "32px",
+                      fontWeight: "bold",
+                    }}
+                  >
+                    {weather.temp}°C
+                  </h2>
+                  <p
+                    style={{
+                      margin: "10px 0",
+                      textTransform: "capitalize",
+                      fontSize: "20px",
+                      fontWeight: "500",
+                    }}
+                  >
+                    {weather.desc}
+                  </p>
+                  <div
+                    style={{
+                      fontSize: "50px",
+                      animation: "bounce 1s infinite",
+                    }}
+                  >
+                    {getWeatherIcon(weather.desc)}
+                  </div>
+                </IonText>
+              </IonCardContent>
+            </IonCard>
+          )}
+
+          {error && (
+            <IonText color="danger">
+              <p
+                style={{
+                  marginTop: "10px",
+                  fontWeight: "bold",
+                }}
+              >
+                {error}
+              </p>
+            </IonText>
+          )}
+        </div>
+      </IonContent>
+
+      <style>{`
+        @keyframes bounce {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-10px); }
+        }
+      `}</style>
+    </IonApp>
+  );
+};
 
 export default App;
